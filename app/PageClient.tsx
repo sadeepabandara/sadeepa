@@ -17,6 +17,7 @@ import Education from '@/components/Education';
 import FlappyGame from '@/components/FlappyGame';
 import Testimonials from '@/components/Testimonials';
 import Contact from '@/components/Contact';
+import FooterReveal from '@/components/FooterReveal';
 import type { Project } from '@/components/Projects';
 import type { Testimonial } from '@/components/Testimonials';
 
@@ -90,6 +91,7 @@ export default function PageClient({
             <Cursor hidden={!cursorVisible} />
             {!loaded && <Loader onComplete={onLoaderDone} />}
             <Nav visible={loaded} />
+            <FooterReveal>
             <Hero animate={loaded} />
             <Ticker />
             <Quote
@@ -108,6 +110,7 @@ export default function PageClient({
                 testimonials={testimonials.length ? testimonials : undefined}
             />
             <Contact />
+            </FooterReveal>
         </>
     );
 }

@@ -39,8 +39,15 @@ function ProjectPopup({
     }, []);
 
     useEffect(() => {
-        if (quickX.current) quickX.current(mouseX + 28);
-        if (quickY.current) quickY.current(mouseY - 135);
+        const el = popupRef.current;
+        const w = el?.offsetWidth ?? 480;
+        const h = el?.offsetHeight ?? 270;
+        // sit to the right of the pointer; flip to the left near the screen edge; stay inside the screen
+        let x = mouseX + 28;
+        if (x + w > window.innerWidth - 16) x = mouseX - 28 - w;
+        const y = Math.min(Math.max(mouseY - h / 2, 16), window.innerHeight - h - 16);
+        if (quickX.current) quickX.current(x);
+        if (quickY.current) quickY.current(y);
     }, [mouseX, mouseY]);
 
     useEffect(() => {
@@ -109,6 +116,7 @@ export default function Projects({ projects = fallbackProjects }: ProjectsProps)
     const [direction, setDirection] = useState<'up' | 'down'>('down');
     const [activeProject] = useState<Project | null>(null);
     const projectIndexRef = useRef<number>(-1);
+    const pointerRef = useRef({ x: -9999, y: -9999 });
 
     useEffect(() => {
         sectionRef.current?.querySelectorAll('.fu').forEach((el) => {
@@ -133,7 +141,11 @@ export default function Projects({ projects = fallbackProjects }: ProjectsProps)
         return () => ctx.revert();
     }, []);
 
-    const handleMouseEnter = useCallback((p: Project, index: number) => {
+    const handleMouseEnter = useCallback((p: Project, index: number, x: number, y: number) => {
+        // ignore stale "mouse entered" events (a row that scrolled past under a still mouse):
+        // only show the popup if the pointer really is over a project row right now
+        const under = document.elementFromPoint(x, y);
+        if (!under?.closest('.proj-item')) return;
         const dir = index > projectIndexRef.current ? 'down' : 'up';
         setDirection(dir);
         setPrevProject(hoveredProject);
@@ -145,13 +157,44 @@ export default function Projects({ projects = fallbackProjects }: ProjectsProps)
     const handleMouseLeave = useCallback(() => setPopupVisible(false), []);
 
     useEffect(() => {
-        const onPointerMove = (e: PointerEvent) => {
-            setMousePos({ x: e.clientX, y: e.clientY });
-            const el = document.elementFromPoint(e.clientX, e.clientY);
+        const pointer = pointerRef.current;
+        let raf = 0;
+
+        // is the pointer still over a project row? if not, hide the popup
+        const check = () => {
+            raf = 0;
+            const el = document.elementFromPoint(pointer.x, pointer.y);
             if (!el?.closest('.proj-item')) setPopupVisible(false);
         };
+        const onPointerMove = (e: PointerEvent) => {
+            pointer.x = e.clientX;
+            pointer.y = e.clientY;
+            setMousePos({ x: e.clientX, y: e.clientY });
+            check();
+        };
+        // The page can scroll away under a still mouse (for example "Back to top"), and the browser
+        // does not always send a "mouse left" event then, so check again whenever the page scrolls.
+        const onScroll = () => {
+            if (!raf) raf = requestAnimationFrame(check);
+        };
         window.addEventListener('pointermove', onPointerMove);
-        return () => window.removeEventListener('pointermove', onPointerMove);
+        window.addEventListener('scroll', onScroll, { passive: true });
+
+        // and hide it whenever the whole section is off screen
+        const section = sectionRef.current;
+        const io = section
+            ? new IntersectionObserver(([entry]) => {
+                  if (!entry.isIntersecting) setPopupVisible(false);
+              })
+            : null;
+        if (section && io) io.observe(section);
+
+        return () => {
+            window.removeEventListener('pointermove', onPointerMove);
+            window.removeEventListener('scroll', onScroll);
+            io?.disconnect();
+            if (raf) cancelAnimationFrame(raf);
+        };
     }, []);
 
     return (
@@ -187,7 +230,7 @@ export default function Projects({ projects = fallbackProjects }: ProjectsProps)
                             href={`/projects/${projectSlug(p)}`}
                             className="proj-item fu grid items-center gap-4 md:gap-10 py-5 md:py-7 border-b no-underline transition-[padding,background] duration-[400ms] ease-[cubic-bezier(.23,1,.32,1)] hover:md:pl-[18px] hover:bg-or/[0.02] group cursor-none"
                             style={{ gridTemplateColumns: '40px 1fr auto', borderColor: 'var(--line)' }}
-                            onMouseEnter={() => handleMouseEnter(p, i)}
+                            onMouseEnter={(e) => handleMouseEnter(p, i, e.clientX, e.clientY)}
                             onMouseLeave={handleMouseLeave}
                         >
                             <span className="font-syne text-[10px] md:text-[11px] text-or/35 tracking-[0.12em]">

@@ -16,7 +16,6 @@ const syneMono = Syne_Mono({
     variable: '--font-syne-mono',
     display: 'swap',
 });
-
 const BASE_URL = 'https://sadeepa.me';
 
 export const metadata: Metadata = {
@@ -96,7 +95,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
     return (
         <html lang="en" className={`${syne.variable} ${syneMono.variable}`}>
-            <body className="bg-bg text-fg font-syne antialiased overflow-x-hidden cursor-none">
+            <body className="bg-bg text-fg font-syne antialiased overflow-x-hidden isolate cursor-none">
                 <JsonLd />
                 {children}
             </body>

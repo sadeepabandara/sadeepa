@@ -2,7 +2,6 @@
 import { useRef, useState, useEffect } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import Footer from '@/components/Footer';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -131,8 +130,8 @@ export default function Contact() {
 
     return (
         <section
-            id="contact"
             ref={sectionRef}
+            id="contact"
             className="px-6 md:px-14 pt-16 md:pt-[120px] pb-4 md:pb-8 bg-bg2 border-t"
             style={{ borderColor: 'var(--line)' }}
         >
@@ -301,7 +300,6 @@ export default function Contact() {
                 </div>
             </div>
 
-            <Footer />
         </section>
     );
 }
