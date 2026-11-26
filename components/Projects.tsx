@@ -117,6 +117,7 @@ export default function Projects({ projects = fallbackProjects }: ProjectsProps)
     const [activeProject] = useState<Project | null>(null);
     const projectIndexRef = useRef<number>(-1);
     const pointerRef = useRef({ x: -9999, y: -9999 });
+    const fastScrollRef = useRef(false); // true while the page is being scrolled quickly
 
     useEffect(() => {
         sectionRef.current?.querySelectorAll('.fu').forEach((el) => {
@@ -146,6 +147,7 @@ export default function Projects({ projects = fallbackProjects }: ProjectsProps)
         // only show the popup if the pointer really is over a project row right now
         const under = document.elementFromPoint(x, y);
         if (!under?.closest('.proj-item')) return;
+        if (fastScrollRef.current) return; // scrolling fast: rows are only passing under the mouse
         const dir = index > projectIndexRef.current ? 'down' : 'up';
         setDirection(dir);
         setPrevProject(hoveredProject);
@@ -174,7 +176,24 @@ export default function Projects({ projects = fallbackProjects }: ProjectsProps)
         };
         // The page can scroll away under a still mouse (for example "Back to top"), and the browser
         // does not always send a "mouse left" event then, so check again whenever the page scrolls.
+        const FAST = 1.1; // px per millisecond (about 1100 px per second)
+        let lastY = window.scrollY;
+        let lastT = performance.now();
+        let calm = 0;
         const onScroll = () => {
+            const now = performance.now();
+            const y = window.scrollY;
+            const speed = Math.abs(y - lastY) / Math.max(now - lastT, 1);
+            lastY = y;
+            lastT = now;
+            if (speed > FAST) {
+                fastScrollRef.current = true;
+                setPopupVisible(false);
+                window.clearTimeout(calm);
+                calm = window.setTimeout(() => {
+                    fastScrollRef.current = false;
+                }, 180);
+            }
             if (!raf) raf = requestAnimationFrame(check);
         };
         window.addEventListener('pointermove', onPointerMove);
@@ -193,6 +212,7 @@ export default function Projects({ projects = fallbackProjects }: ProjectsProps)
             window.removeEventListener('pointermove', onPointerMove);
             window.removeEventListener('scroll', onScroll);
             io?.disconnect();
+            window.clearTimeout(calm);
             if (raf) cancelAnimationFrame(raf);
         };
     }, []);
@@ -231,6 +251,9 @@ export default function Projects({ projects = fallbackProjects }: ProjectsProps)
                             className="proj-item fu grid items-center gap-4 md:gap-10 py-5 md:py-7 border-b no-underline transition-[padding,background] duration-[400ms] ease-[cubic-bezier(.23,1,.32,1)] hover:md:pl-[18px] hover:bg-or/[0.02] group cursor-none"
                             style={{ gridTemplateColumns: '40px 1fr auto', borderColor: 'var(--line)' }}
                             onMouseEnter={(e) => handleMouseEnter(p, i, e.clientX, e.clientY)}
+                            onMouseMove={(e) => {
+                                if (!popupVisible) handleMouseEnter(p, i, e.clientX, e.clientY);
+                            }}
                             onMouseLeave={handleMouseLeave}
                         >
                             <span className="font-syne text-[10px] md:text-[11px] text-or/35 tracking-[0.12em]">
