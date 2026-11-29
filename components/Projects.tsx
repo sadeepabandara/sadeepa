@@ -5,6 +5,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { fallbackProjects, withProjectDefaults, projectSlug } from '@/lib/projectContent';
 import type { Project } from '@/lib/projectContent';
+import Highlight from '@/components/Highlight';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -241,7 +242,7 @@ export default function Projects({ projects = fallbackProjects }: ProjectsProps)
                 </div>
                 <h2 className="fu text-[clamp(32px,4.5vw,64px)] font-extrabold leading-[.95] tracking-[-0.03em] mb-10 md:mb-14">
                     Things I&apos;ve<br />
-                    <em className="not-italic font-normal text-fg/50">shipped.</em>
+                    <em className="not-italic font-normal text-fg/50"><Highlight variant={1}>shipped.</Highlight></em>
                 </h2>
                 <div>
                     {list.map((p, i) => (

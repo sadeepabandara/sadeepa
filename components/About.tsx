@@ -4,6 +4,7 @@ import CountUp from '@/components/CountUp';
 import Image from 'next/image';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Highlight from '@/components/Highlight';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -115,23 +116,7 @@ export default function About({ data }: { data?: AboutData | null }) {
                     <br />
                     <em className="not-italic font-normal text-fg/50">
                         worth{' '}
-                        <span className="relative inline-block isolate text-fg">
-                            {/* hand-drawn highlighter swipe behind the word */}
-                            <svg
-                                className="about-highlight pointer-events-none absolute"
-                                viewBox="0 0 300 60"
-                                preserveAspectRatio="none"
-                                aria-hidden
-                                style={{ left: '-6%', width: '112%', top: '40%', height: '60%', zIndex: -1 }}
-                            >
-                                <path
-                                    d="M 5 21 C 44 15, 112 19, 190 12 C 242 8, 280 11, 297 7 L 295 14 C 299 30, 292 44, 295 55 C 232 51, 122 58, 44 55 C 26 57, 11 57, 4 53 C 8 42, 0 31, 5 21 Z"
-                                    fill="var(--or)"
-                                    fillOpacity={0.5}
-                                />
-                            </svg>
-                            clicking.
-                        </span>
+                        <Highlight variant={0}>clicking.</Highlight>
                     </em>
                 </h2>
 

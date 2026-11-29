@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Highlight from '@/components/Highlight';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -169,7 +170,7 @@ export default function Services({ data }: ServicesProps) {
                             Services built
                             <br />
                             <em className="not-italic font-normal text-fg/50">
-                                around you.
+                                <Highlight variant={2}>around you.</Highlight>
                             </em>
                         </h2>
                     </div>
@@ -268,7 +269,7 @@ export default function Services({ data }: ServicesProps) {
                     Services built
                     <br />
                     <em className="not-italic font-normal text-fg/50">
-                        around you.
+                        <Highlight variant={2}>around you.</Highlight>
                     </em>
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

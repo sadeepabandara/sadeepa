@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Highlight from '@/components/Highlight';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -115,7 +116,7 @@ function TestimonialsMarquee({
                         className="not-italic font-normal"
                         style={{ color: 'rgba(245,240,232,0.3)' }}
                     >
-                        say.
+                        <Highlight variant={0}>say.</Highlight>
                     </em>
                 </h2>
             </div>
@@ -262,7 +263,7 @@ function MobileTestimonials({ testimonials }: { testimonials: Testimonial[] }) {
                     className="not-italic font-normal"
                     style={{ color: 'rgba(245,240,232,0.3)' }}
                 >
-                    say.
+                    <Highlight variant={0}>say.</Highlight>
                 </em>
             </h2>
             <div className="flex flex-col gap-5">
