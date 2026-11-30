@@ -70,21 +70,68 @@ export default function Hero({ animate }: HeroProps) {
     const [soundEnabled, setSoundEnabled] = useState(false);
     const [autoplayBlocked, setAutoplayBlocked] = useState(false);
 
+    useEffect(() => {
+        const audio = audioRef.current;
+        return () => {
+            if (audio) gsap.killTweensOf(audio);
+        };
+    }, []);
+
+    // Music volume: fades in when you unmute and fades out when you mute (no abrupt cut).
+    const TARGET_VOLUME = 0.4;
+    const FADE_IN = 1.8; // seconds
+    const FADE_OUT = 1.0;
+
+    // Some browsers (iPhones) ignore volume changes: then we just switch instantly.
+    const canFade = (audio: HTMLAudioElement) => {
+        const prev = audio.volume;
+        audio.volume = 0.123;
+        const ok = Math.abs(audio.volume - 0.123) < 0.001;
+        audio.volume = prev;
+        return ok;
+    };
+
     const tryStartAudio = async () => {
         const audio = audioRef.current;
         if (!audio) return;
 
         try {
-            audio.muted = false;
-            audio.volume = 0.40;
+            const fade = canFade(audio);
+            gsap.killTweensOf(audio);
+            if (audio.muted) {
+                // start silent, then rise to the target volume
+                audio.volume = fade ? 0 : TARGET_VOLUME;
+                audio.muted = false;
+            }
             await audio.play();
             setAutoplayBlocked(false);
+            if (fade) gsap.to(audio, { volume: TARGET_VOLUME, duration: FADE_IN, ease: 'sine.out' });
+            else audio.volume = TARGET_VOLUME;
         } catch {
             // Keep muted fallback active and ask for a tap.
+            gsap.killTweensOf(audio);
             audio.muted = true;
             audio.volume = 0;
             setAutoplayBlocked(true);
         }
+    };
+
+    const stopAudioSmoothly = (audio: HTMLAudioElement) => {
+        gsap.killTweensOf(audio);
+        if (!canFade(audio)) {
+            audio.muted = true;
+            audio.volume = 0;
+            return;
+        }
+        // fade out, then mute (the track keeps running silently so unmuting continues from the same point)
+        gsap.to(audio, {
+            volume: 0,
+            duration: FADE_OUT,
+            ease: 'sine.inOut',
+            onComplete: () => {
+                audio.muted = true;
+            },
+        });
     };
 
     // Browsers block sound until the visitor interacts. The first click anywhere
@@ -118,9 +165,7 @@ export default function Hero({ animate }: HeroProps) {
         if (!audio) return;
 
         if (!nextEnabled) {
-            // Keep timeline running silently so resume continues from same point.
-            audio.muted = true;
-            audio.volume = 0;
+            stopAudioSmoothly(audio);
             setAutoplayBlocked(false);
             return;
         }
@@ -370,7 +415,7 @@ export default function Hero({ animate }: HeroProps) {
                 ref={audioRef}
                 loop
                 autoPlay
-                muted={!soundEnabled}
+                muted
                 playsInline
                 preload="auto"
                 src="/ambient.mp3"
