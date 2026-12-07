@@ -1,15 +1,12 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-gsap.registerPlugin(ScrollTrigger);
 
 /* Sticky "reveal" footer.
    The footer is fixed to the bottom of the screen *behind* the page. The page has a bottom
    margin equal to the footer's height, so as you reach the end it slides up and uncovers the
-   footer. While it is being uncovered, everything is driven by the scroll position (scrubbed,
-   not a timed transition): the two lines drop in from above, the pixel counter counts up to the
+   footer. While it is being uncovered, everything follows how much of the footer is actually visible
+   (not a timed transition): the two lines drop in from above, the pixel counter counts up to the
    real length of this page, and each letter of the giant name falls into place.
 
    The footer uses a negative z-index (and <body> is `isolate`) instead of wrapping the page in a
@@ -60,8 +57,6 @@ export default function FooterReveal({ children }: { children: React.ReactNode }
             setFooterH(el.offsetHeight);
             setFlow(el.offsetHeight > window.innerHeight);
             pixelsRef.current = Math.max(0, Math.round(document.documentElement.scrollHeight - window.innerHeight));
-            cancelAnimationFrame(raf);
-            raf = requestAnimationFrame(() => ScrollTrigger.refresh());
         };
         const ro = new ResizeObserver(measure);
         ro.observe(el);
@@ -89,26 +84,33 @@ export default function FooterReveal({ children }: { children: React.ReactNode }
             return () => clearInterval(id);
         }
         const ctx = gsap.context(() => {
-            const range = {
-                trigger: content,
-                start: 'bottom bottom', // the page's bottom edge reaches the bottom of the screen
-                end: () => `bottom bottom-=${footerRef.current?.offsetHeight ?? 500}`, // footer fully uncovered
-                scrub: 0.5,
-                invalidateOnRefresh: true,
-            };
-            // the two lines fall in from the top
-            gsap.fromTo('.fr-line', { yPercent: -115 }, { yPercent: 0, ease: 'power2.out', stagger: 0.25, scrollTrigger: range });
-            // counts up to the real length of this page
+            // One paused timeline holds every footer animation; all parts finish together at progress 1.
+            const tl = gsap.timeline({ paused: true });
+            const END = 1.7;
+            tl.fromTo('.fr-line', { yPercent: -115 }, { yPercent: 0, ease: 'power2.out', stagger: 0.25, duration: END - 0.25 }, 0);
             const counter = { n: 0 };
-            gsap.fromTo(
-                counter,
-                { n: 0 },
-                { n: () => pixelsRef.current, ease: 'none', onUpdate: () => setNum(counter.n), scrollTrigger: range },
-            );
-            // each letter of the name falls in, one after another
-            gsap.fromTo('.fr-letter', { yPercent: -125 }, { yPercent: 0, ease: 'power2.out', stagger: 0.1, scrollTrigger: range });
-            // the small rows rise gently into place
-            gsap.fromTo('.fr-fade', { y: 24, opacity: 0 }, { y: 0, opacity: 1, ease: 'none', stagger: 0.15, scrollTrigger: range });
+            tl.fromTo(counter, { n: 0 }, { n: () => pixelsRef.current, ease: 'none', duration: END, onUpdate: () => setNum(counter.n) }, 0);
+            tl.fromTo('.fr-letter', { yPercent: -125 }, { yPercent: 0, ease: 'power2.out', stagger: 0.1, duration: END - 0.7 }, 0);
+            tl.fromTo('.fr-fade', { y: 24, opacity: 0 }, { y: 0, opacity: 1, ease: 'none', stagger: 0.15, duration: END - 0.3 }, 0);
+
+            // How much of the footer is uncovered right now, measured live every frame. Reading the real
+            // position (instead of a scroll range calculated earlier) means it is always correct, even when
+            // the page above changes height while loading, so the animation can never run early or replay.
+            const uncovered = () => {
+                const fh = footerRef.current?.offsetHeight || 1;
+                const covered = content.getBoundingClientRect().bottom;
+                return Math.min(1, Math.max(0, (window.innerHeight - covered) / fh));
+            };
+            let target = uncovered();
+            tl.progress(target); // correct from the first frame (also when the page is reloaded at the bottom)
+            const tick = () => {
+                const p = uncovered();
+                if (Math.abs(p - target) < 0.0005) return;
+                target = p;
+                gsap.to(tl, { progress: p, duration: 0.45, ease: 'power2.out', overwrite: true });
+            };
+            gsap.ticker.add(tick);
+            return () => gsap.ticker.remove(tick);
         }, footerRef);
         return () => ctx.revert();
     }, []);
