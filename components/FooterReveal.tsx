@@ -87,10 +87,10 @@ export default function FooterReveal({ children }: { children: React.ReactNode }
             // One paused timeline holds every footer animation; all parts finish together at progress 1.
             const tl = gsap.timeline({ paused: true });
             const END = 1.7;
-            tl.fromTo('.fr-line', { yPercent: -115 }, { yPercent: 0, ease: 'power2.out', stagger: 0.25, duration: END - 0.25 }, 0);
+            tl.fromTo('.fr-line', { yPercent: -115, opacity: 1 }, { yPercent: 0, opacity: 1, ease: 'power2.out', stagger: 0.25, duration: END - 0.25 }, 0);
             const counter = { n: 0 };
             tl.fromTo(counter, { n: 0 }, { n: () => pixelsRef.current, ease: 'none', duration: END, onUpdate: () => setNum(counter.n) }, 0);
-            tl.fromTo('.fr-letter', { yPercent: -125 }, { yPercent: 0, ease: 'power2.out', stagger: 0.1, duration: END - 0.7 }, 0);
+            tl.fromTo('.fr-letter', { yPercent: -140, opacity: 1 }, { yPercent: 0, opacity: 1, ease: 'power2.out', stagger: 0.1, duration: END - 0.7 }, 0);
             tl.fromTo('.fr-fade', { y: 24, opacity: 0 }, { y: 0, opacity: 1, ease: 'none', stagger: 0.15, duration: END - 0.3 }, 0);
 
             // How much of the footer is uncovered right now, measured live every frame. Reading the real
@@ -137,6 +137,11 @@ export default function FooterReveal({ children }: { children: React.ReactNode }
             >
                 {/* heading */}
                 <style>{`
+                    /* hidden from the very first paint (before hydration / before GSAP sets its start state),
+                       so the name can never flash in fully formed and then animate. GSAP sets opacity:1 inline. */
+                    @media (prefers-reduced-motion: no-preference) {
+                        .fr-line, .fr-letter, .fr-fade { opacity: 0; }
+                    }
                     .fr-h2 { font-size: clamp(26px, calc((100vw - 48px) / 11.6), 40px); }
                     @media (min-width: 640px) {
                         .fr-h2 { font-size: clamp(28px, min(calc((100vw - 112px) / 21.4), 8.4vh), 104px); }
@@ -185,22 +190,25 @@ export default function FooterReveal({ children }: { children: React.ReactNode }
                                     </span>
                                 </span>
                             ))}
-                            {/* the orange square "." (small, like a full stop) */}
+                            {/* the orange square "." (small, like a full stop). It sits inside a 1em-tall .fr-letter, so it falls exactly like the letters. */}
                             <span
                                 className="inline-block overflow-hidden"
                                 style={{ padding: '0.14em 0.08em 0.26em', margin: '-0.14em -0.08em -0.26em' }}
                             >
-                                <span
-                                    className="fr-letter inline-block"
-                                    style={{
-                                        width: '0.17em',
-                                        height: '0.17em',
-                                        marginLeft: '0.05em',
-                                        background: 'var(--or)',
-                                        borderRadius: '0.03em',
-                                        verticalAlign: 'baseline',
-                                    }}
-                                />
+                                <span className="fr-letter inline-block" style={{ lineHeight: 1 }}>
+                                    <span
+                                        aria-hidden
+                                        style={{
+                                            display: 'inline-block',
+                                            width: '0.17em',
+                                            height: '0.17em',
+                                            marginLeft: '0.05em',
+                                            background: 'var(--or)',
+                                            borderRadius: '0.03em',
+                                            verticalAlign: 'baseline',
+                                        }}
+                                    />
+                                </span>
                             </span>
                         </div>
                     </div>
